@@ -73,7 +73,8 @@ textarea{min-height:76px;resize:vertical}
 
 <style>
 .dots{display:flex;gap:8px;justify-content:center;margin-bottom:12px}
-.dots i{width:14px;height:14px;border-radius:50%;background:light-dark(#bfe3f3,#1d4a64)}.dots i.done{background:var(--ok)}.dots i.now{background:var(--sun);transform:scale(1.3)}
+.dots{flex-wrap:wrap}.dots button{width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;background:light-dark(#bfe3f3,#1d4a64);color:var(--ink);font-size:16px}
+.dots button.done{background:var(--ok);color:#fff}.dots button.now{background:var(--sun);color:#0b2433;box-shadow:0 0 0 4px var(--blue)}
 .spy{width:min(64vw,250px);aspect-ratio:1;border-radius:50%;margin:6px auto 0;border:14px solid var(--sun);overflow:hidden;position:relative;box-shadow:0 0 0 6px var(--blue)}
 .spy img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s,filter .6s}
 .stage h2{font-size:clamp(28px,7vw,38px);text-align:center;margin-top:14px}
@@ -92,7 +93,8 @@ textarea{min-height:76px;resize:vertical}
   <div class="hint" id="stHint" hidden></div>
   <button class="big snap" id="snapBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg>Snap it!</button>
   <input id="shot" type="file" accept="image/*" capture="environment" hidden>
-  <div class="row" style="margin-top:12px"><button class="sec" id="hintBtn">Hint (−20 pts)</button><button class="sec" id="helpBtn">Grown-up help</button></div>
+  <div class="row" style="margin-top:12px"><button class="sec" id="hintBtn">Hint (−20 pts)</button><button class="sec" id="skipBtn">Skip this clue</button></div>
+  <button class="link" id="helpBtn" style="display:block;margin:6px auto 0">Grown-up help</button>
   <div class="card" id="helpBox" hidden>
     <p style="margin-top:0">If the phone keeps missing an object the kids really found, press and hold below for 2 seconds. They get half the points.</p>
     <button class="big" id="holdBtn" style="background:var(--deep);color:#fff;box-shadow:none">Hold to mark as found</button>
@@ -181,7 +183,7 @@ textarea{min-height:76px;resize:vertical}
     <p class="soft" style="margin-bottom:0">Export saves all your hunts as one file named hunts.json. Upload that file next to index.html on your website and every phone will see the hunts. You can also import a file or code here to keep editing on another device.</p>
     <div class="row" style="margin-top:12px"><button class="sec" id="expFile">Save hunts.json</button><button class="sec" id="expCopy">Copy as code</button></div>
     <div class="row" style="margin-top:10px"><label class="sec" for="impFile" style="text-align:center;border-radius:18px;padding:12px;margin:0;cursor:pointer">Import a file</label><button class="sec" id="impPasteBtn">Paste a code</button></div>
-    <input id="impFile" type="file" accept=".json,application/json,text/plain" hidden>
+    <input id="impFile" type="file" hidden>
     <div id="pasteBox" hidden><label for="impText">Paste the hunt code</label><textarea id="impText"></textarea><button class="big" id="impGo" style="margin-top:10px">Import</button></div>
     <div class="meter" id="ioMsg"></div>
   </div>
@@ -428,7 +430,10 @@ const okImg = v => typeof v === "string" && /^data:image\/(jpeg|png|webp);base64
 let lib = { hunts: [] };       // hunts made on this device
 let shipped = [];              // hunts built into the page or loaded from hunts.json
 let hunt = DEMO;
-let st = { screen: "home", team: "", stage: 0, score: 0, misses: 0, hint: false, t0: 0, photos: [], playing: false, huntId: "demo" };
+let st = { screen: "home", team: "", stage: 0, score: 0, misses: 0, hints: [], done: [], t0: 0, photos: [], playing: false, huntId: "demo" };
+const hintOn = () => !!(st.hints && st.hints[st.stage]);
+const todo = () => hunt.stages.map((_, i) => i).filter(i => !st.done.includes(i));
+const nextTodo = from => { const n = hunt.stages.length; for (let k = 1; k <= n; k++) { const i = (from + k) % n; if (!st.done.includes(i)) return i; } return -1; };
 const save = () => { store.set("unhunt.state", st); };
 const saveLib = async () => { const ok = await idb.set("unhunt.lib", clean(lib)); if (!ok) $("eMeter").textContent = "This device is out of storage space. Use fewer or smaller photos."; };
 const allHunts = () => (shipped.length ? shipped : [DEMO]).concat(MODE === "play" ? [] : lib.hunts);
@@ -505,17 +510,19 @@ function renderHome() {
 // ---------- playing ----------
 function renderStage() {
   const s = hunt.stages[st.stage];
-  $("dots").innerHTML = hunt.stages.map((_, i) => `<i class="${i < st.stage ? "done" : i === st.stage ? "now" : ""}"></i>`).join("");
+  $("dots").innerHTML = hunt.stages.map((_, i) => `<button data-i="${i}" class="${st.done.includes(i) ? "done" : i === st.stage ? "now" : ""}" aria-label="Clue ${i + 1}${st.done.includes(i) ? ", found" : ""}">${st.done.includes(i) ? "✓" : i + 1}</button>`).join("");
+  $("skipBtn").hidden = todo().length < 2;
   $("stTitle").textContent = s.title || ""; $("stStory").textContent = s.story || ""; $("stClue").textContent = s.clue || "";
-  $("stHint").textContent = s.hint || "Look closely!"; $("stHint").hidden = !st.hint;
-  $("hintBtn").disabled = st.hint; $("hintBtn").style.opacity = st.hint ? .5 : 1;
+  const hint = hintOn();
+  $("stHint").textContent = s.hint || "Look closely!"; $("stHint").hidden = !hint;
+  $("hintBtn").disabled = hint; $("hintBtn").style.opacity = hint ? .5 : 1;
   const im = $("spyImg"); im.src = thumbFor(s);
-  const z = st.hint ? 1.3 : 3, ox = (st.stage * 37 % 60) - 30, oy = (st.stage * 53 % 50) - 25;
-  im.style.transform = `scale(${z}) translate(${st.hint ? 0 : ox}%,${st.hint ? 0 : oy}%)`; im.style.filter = st.hint ? "none" : "blur(2px)";
+  const z = hint ? 1.3 : 3, ox = (st.stage * 37 % 60) - 30, oy = (st.stage * 53 % 50) - 25;
+  im.style.transform = `scale(${z}) translate(${hint ? 0 : ox}%,${hint ? 0 : oy}%)`; im.style.filter = hint ? "none" : "blur(2px)";
   $("helpBox").hidden = true;
   show("stage"); refsOf(s);
 }
-function stagePoints(half) { return Math.max(30, (half ? 50 : 100) - st.misses * 10 - (st.hint ? 20 : 0)); }
+function stagePoints(half) { return Math.max(30, (half ? 50 : 100) - st.misses * 10 - (hintOn() ? 20 : 0)); }
 function confetti() {
   const c = $("conf"), cols = ["#ffc20e", "#009edb", "#2fb35a", "#e5484d", "#fff"];
   c.innerHTML = Array.from({ length: 46 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${cols[i % 5]};animation-delay:${Math.random() * .6}s;animation-duration:${1.8 + Math.random() * 1.4}s"></i>`).join("");
@@ -525,17 +532,18 @@ function found(thumb, half) {
   const p = stagePoints(half); st.score += p; st.photos.push(thumb || thumbFor(hunt.stages[st.stage]));
   $("rTitle").textContent = ["You found it!", "Brilliant!", "Super detectives!", "Amazing!"][st.stage % 4];
   $("rPts").textContent = "+" + p; $("rPts").hidden = false; $("rImg").src = st.photos[st.photos.length - 1];
-  const last = st.stage >= hunt.stages.length - 1;
-  $("rMsg").textContent = last ? "That was the last one!" : "Ready for the next clue?";
+  if (!st.done.includes(st.stage)) st.done.push(st.stage);
+  const left = todo().length, last = left === 0;
+  $("rMsg").textContent = last ? "That was the last one!" : left === 1 ? "Only one more to find!" : `${left} more to find. Ready for the next clue?`;
   $("rBtn").textContent = last ? "See your certificate" : "Next clue";
   $("rBtn").dataset.act = last ? "end" : "next";
-  st.misses = 0; st.hint = false; confetti(); show("result");
+  st.misses = 0; confetti(); show("result");
 }
 function missed(thumb, close) {
   st.misses++;
   $("rTitle").textContent = close ? "So close!" : "Hmm, not that one";
   $("rPts").hidden = true; $("rImg").src = thumb;
-  $("rMsg").textContent = close ? "Get a bit closer so the object fills the photo, and hold the phone still." : st.misses >= 2 && !st.hint ? "Keep looking! Try the hint if you're stuck." : "That's not it. Keep looking!";
+  $("rMsg").textContent = close ? "Get a bit closer so the object fills the photo, and hold the phone still." : st.misses >= 2 && !hintOn() ? "Keep looking! Try the hint if you're stuck." : "That's not it. Keep looking!";
   $("rBtn").textContent = "Try again"; $("rBtn").dataset.act = "retry";
   show("result");
 }
@@ -549,7 +557,7 @@ $("shot").addEventListener("change", async e => {
     if (r.best >= FOUND) found(r.thumb); else missed(r.thumb, r.best >= CLOSE);
   } catch (err) { $("rTitle").textContent = "Oops"; $("rPts").hidden = true; $("rImg").removeAttribute("src"); $("rMsg").textContent = "That photo couldn't be read. Please try again."; $("rBtn").textContent = "Try again"; $("rBtn").dataset.act = "retry"; show("result"); }
 });
-$("rBtn").addEventListener("click", () => { const a = $("rBtn").dataset.act; if (a === "next") { st.stage++; renderStage(); } else if (a === "end") renderEnd(); else renderStage(); });
+$("rBtn").addEventListener("click", () => { const a = $("rBtn").dataset.act; if (a === "next") { st.stage = nextTodo(st.stage); renderStage(); } else if (a === "end") renderEnd(); else renderStage(); });
 function renderEnd() {
   st.playing = false;
   const m = Math.max(1, Math.round((Date.now() - st.t0) / 60000));
@@ -559,7 +567,10 @@ function renderEnd() {
   show("end"); $("chip").hidden = true; confetti();
 }
 $("snapBtn").addEventListener("click", () => $("shot").click());
-$("hintBtn").addEventListener("click", () => { st.hint = true; renderStage(); });
+const goTo = i => { if (i < 0 || st.done.includes(i)) return; st.stage = i; st.misses = 0; renderStage(); };
+$("skipBtn").addEventListener("click", () => goTo(nextTodo(st.stage)));
+$("dots").addEventListener("click", e => { const b = e.target.closest("button[data-i]"); if (b) goTo(+b.dataset.i); });
+$("hintBtn").addEventListener("click", () => { (st.hints = st.hints || [])[st.stage] = true; renderStage(); });
 $("helpBtn").addEventListener("click", () => { $("helpBox").hidden = !$("helpBox").hidden; });
 let holdT;
 const holdEnd = () => { clearTimeout(holdT); $("holdBtn").textContent = "Hold to mark as found"; };
@@ -569,7 +580,7 @@ $("holdBtn").addEventListener("contextmenu", e => e.preventDefault());
 $("startBtn").addEventListener("click", () => {
   if (!st.playing) hunt = huntById(st.huntId) || allHunts()[0];
   if (!hunt.stages.length) { renderHunts(); show("hunts"); return; }
-  st = { screen: "stage", team: $("team").value.trim(), stage: 0, score: 0, misses: 0, hint: false, t0: Date.now(), photos: [], playing: true, huntId: hunt.id };
+  st = { screen: "stage", team: $("team").value.trim(), stage: 0, score: 0, misses: 0, hints: [], done: [], t0: Date.now(), photos: [], playing: true, huntId: hunt.id };
   renderStage();
 });
 $("resumeBtn").addEventListener("click", renderStage);
@@ -736,6 +747,8 @@ $("huntsBtn").addEventListener("click", () => { renderHunts(); show("hunts"); })
 async function start(data) {
   const saved = (data && data.st) || store.get("unhunt.state");
   if (saved) st = { ...st, ...saved };
+  if (!Array.isArray(st.done)) st.done = st.playing ? Array.from({ length: st.stage }, (_, i) => i) : []; // saved by the older in-order version
+  if (!Array.isArray(st.hints)) st.hints = [];
   if (BUILTIN) shipped = (Array.isArray(BUILTIN) ? BUILTIN : BUILTIN.hunts || [BUILTIN]).map(validHunt).filter(Boolean);
   const l = MODE === "play" ? null : await idb.get("unhunt.lib");
   if (l && Array.isArray(l.hunts)) lib = l;
