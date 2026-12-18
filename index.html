@@ -237,14 +237,28 @@ textarea{min-height:76px;resize:vertical}
 </style>
 <section id="s-hunts" hidden>
   <h2>Your hunts</h2>
-  <p class="soft">Hunts you make here are saved in this browser. Switch on <b>Show on website</b> for the hunts families should see, then save hunts.json and upload it to GitHub (bottom of this page).</p>
-  <div class="sync" id="syncMsg" hidden></div>
+  <p class="soft">Hunts you make here are saved in this browser. Switch on <b>Show on website</b> for the hunts families should see, then tap <b>Publish to website</b>.</p>
+  <div class="sync" id="syncMsg" hidden><span id="syncText"></span><button class="sec" id="syncPub" style="display:block;margin-top:10px;width:100%">Publish to website</button></div>
   <div id="huntList"></div>
   <button class="big" id="newHunt" style="margin-top:14px">New hunt</button>
   <div id="siteOnly" hidden>
     <h3 style="margin-top:24px">On the website, not on this device</h3>
     <p class="soft" style="margin:4px 0 0">These are in the hunts.json file on your website. Bring one here to edit it, or upload a new hunts.json to remove them.</p>
     <div id="siteList"></div>
+  </div>
+  <div class="card" id="pubCard">
+    <h3>Publish to website</h3>
+    <p class="soft" style="margin:4px 0 0" id="pubIntro">One tap sends all your hunts on this device to your website. Families see the changes about a minute later.</p>
+    <button class="big" id="pubBtn" style="margin-top:12px">Publish to website</button>
+    <div class="meter" id="pubMsg" aria-live="polite"></div>
+    <details id="pubSetup" style="margin-top:10px">
+      <summary style="font-weight:800;cursor:pointer;min-height:44px;display:flex;align-items:center">GitHub settings</summary>
+      <label for="ghOwner">GitHub username</label><input id="ghOwner" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <label for="ghRepo">Repository</label><input id="ghRepo" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="game_hunt">
+      <label for="ghToken">Access key (fine-grained token)</label><input id="ghToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
+      <p class="soft" style="margin:6px 0 0">Kept only in this browser on this device. Make one on GitHub: Settings → Developer settings → Fine-grained tokens, with access to this one repository and "Contents: Read and write".</p>
+      <button class="sec" id="ghForget" style="margin-top:10px">Forget the access key</button>
+    </details>
   </div>
   <div class="card">
     <h3>Move hunts between devices</h3>
@@ -579,8 +593,8 @@ const sig = h => JSON.stringify(validHunt(clean(h)));
 function siteStatus(h) { // for a hunt on this device: how it compares with the website copy
   if (!siteChecked) return null;
   const w = shipped.find(x => x.id === h.id);
-  if (!w) return h.hidden ? null : ["new", "Not uploaded yet"];
-  return sig(w) === sig(h) ? (h.hidden ? ["ok", "Hidden on the website"] : ["ok", "On the website"]) : ["warn", "Changed: upload hunts.json again"];
+  if (!w) return h.hidden ? null : ["new", "Not published yet"];
+  return sig(w) === sig(h) ? (h.hidden ? ["ok", "Hidden on the website"] : ["ok", "On the website"]) : ["warn", "Changed: publish again"];
 }
 const MAG = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><circle cx="10" cy="10" r="6"/><path d="M14.5 14.5l6 6"/></svg>';
 function thumbEl(src, s) { // a small picture for lists, or an icon when there is no photo
@@ -908,7 +922,7 @@ function renderHunts() {
   const so = siteOnly(); $("siteOnly").hidden = !so.length; $("siteList").innerHTML = ""; for (const h of so) $("siteList").appendChild(huntRow(h, false));
   const pending = siteChecked && (lib.hunts.some(h => { const s = siteStatus(h); return s && s[0] !== "ok"; }) || so.length);
   $("syncMsg").hidden = !pending;
-  $("syncMsg").textContent = "Your website isn't up to date with this device. Save hunts.json below and upload it to GitHub to update what families see." + (so.length ? " Hunts listed under “On the website, not on this device” will be removed from the website unless you bring them here first." : "");
+  $("syncText").textContent = "Your website isn't up to date with this device. Publish to update what families see." + (so.length ? " Hunts listed under “On the website, not on this device” will be removed from the website unless you bring them here first." : "");
 }
 let cur = null, draft = null, editIdx = -1;
 $("newHunt").addEventListener("click", async () => { const h = { id: uid(), title: "New hunt", intro: "", stages: [] }; lib.hunts.push(h); await saveLib(); openHunt(h); });
@@ -1113,6 +1127,54 @@ $("impGo").addEventListener("click", () => importText($("impText").value));
 $("huntsBtn").addEventListener("click", () => { renderHunts(); show("hunts"); });
 $("makerBtn").addEventListener("click", () => { try { rec && rec.abort(); } catch (e) {} renderHunts(); show("hunts"); });
 
+// ---------- publish straight to GitHub (maker only) ----------
+const GH = { get(k) { try { return localStorage.getItem("unhunt.gh." + k) || ""; } catch (e) { return ""; } }, set(k, v) { try { v ? localStorage.setItem("unhunt.gh." + k, v) : localStorage.removeItem("unhunt.gh." + k); } catch (e) {} } };
+function initPublish() {
+  const onSite = /\.github\.io$/i.test(location.hostname);
+  $("ghOwner").value = GH.get("owner") || (onSite ? location.hostname.split(".")[0] : "");
+  $("ghRepo").value = GH.get("repo") || (onSite ? (location.pathname.split("/")[1] || "") : "") || "game_hunt";
+  $("ghToken").value = GH.get("token");
+  $("pubSetup").open = !GH.get("token");
+  if (!onSite) $("pubIntro").textContent = "Publishing works from create.html on your website. Inside Claude, use Save hunts.json instead.";
+}
+$("ghOwner").addEventListener("input", e => GH.set("owner", e.target.value.trim()));
+$("ghRepo").addEventListener("input", e => GH.set("repo", e.target.value.trim()));
+$("ghToken").addEventListener("change", e => GH.set("token", e.target.value.trim()));
+$("ghForget").addEventListener("click", () => { GH.set("token", ""); $("ghToken").value = ""; $("pubMsg").textContent = "The access key was removed from this device."; });
+async function publish() {
+  const msg = t => { $("pubMsg").textContent = t; if (!$("syncMsg").hidden) $("syncText").textContent = t; };
+  const owner = $("ghOwner").value.trim(), repo = $("ghRepo").value.trim(), token = $("ghToken").value.trim();
+  if (!owner || !repo || !token) { $("pubSetup").open = true; msg("Fill in the GitHub settings first."); $("pubSetup").scrollIntoView({ behavior: "smooth" }); return; }
+  GH.set("token", token);
+  const api = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
+  const hdr = { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" };
+  $("pubBtn").disabled = $("syncPub").disabled = true; msg("Publishing…");
+  try {
+    const rr = await fetch(api, { headers: hdr });
+    if (rr.status === 401) throw new Error("GitHub didn't accept the access key. Check it, or make a new one.");
+    if (rr.status === 404 || rr.status === 403) throw new Error(`Can't reach ${owner}/${repo}. Check the username and repository, and that the key has access to it.`);
+    if (!rr.ok) throw new Error("GitHub answered with an error (" + rr.status + "). Try again in a moment.");
+    const text = exportText(), content = b64(new TextEncoder().encode(text));
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const cur = await fetch(api + "/contents/hunts.json", { headers: hdr, cache: "no-store" });
+      const sha = cur.ok ? (await cur.json()).sha : undefined;
+      const put = await fetch(api + "/contents/hunts.json", { method: "PUT", headers: { ...hdr, "Content-Type": "application/json" }, body: JSON.stringify({ message: "Update hunts from the Hunt maker", content, sha }) });
+      if (put.ok) {
+        shipped = parseHunts(text); siteChecked = true; renderHunts();
+        msg("Published! Families will see the changes in about a minute.");
+        return;
+      }
+      if (put.status === 403) throw new Error("The access key can read the repository but not change it. Give it \"Contents: Read and write\".");
+      if (put.status !== 409 && put.status !== 422) throw new Error("GitHub answered with an error (" + put.status + "). Try again in a moment.");
+    }
+    throw new Error("The file changed on GitHub at the same moment. Tap Publish again.");
+  } catch (e) {
+    msg(e instanceof TypeError ? "Couldn't reach GitHub. Check the internet connection, and that you're on create.html on your website." : e.message);
+  } finally { $("pubBtn").disabled = $("syncPub").disabled = false; }
+}
+$("pubBtn").addEventListener("click", publish);
+$("syncPub").addEventListener("click", publish);
+
 // ---------- start ----------
 async function start(data) {
   const saved = (data && data.st) || store.get(STATE_KEY) || (MODE === "play" ? store.get("unhunt.state") : null);
@@ -1125,11 +1187,12 @@ async function start(data) {
   const old = store.get("unhunt.custom"); // first version kept one hunt in localStorage
   if (MODE !== "play" && old && old.stages && old.stages.length && !lib.hunts.some(h => h.migrated)) { lib.hunts.push({ ...old, id: uid(), migrated: true }); saveLib(); }
   try { // hunts.json uploaded next to the page on the website
-    const r = await fetch("hunts.json", { cache: "no-cache" });
+    const r = await fetch("hunts.json?v=" + Date.now(), { cache: "no-store" });
     siteChecked = r.ok || r.status === 404;
     if (r.ok) { const hs = parseHunts(await r.text()); const seen = new Set(shipped.map(h => h.id)); shipped = shipped.concat(hs.filter(h => !seen.has(h.id))); }
   } catch (e) {}
   $("makerBtn").hidden = MODE !== "create";
+  if (MODE === "create") initPublish();
   if (MODE === "create") { // the maker always opens on the hunt list; a test game can be resumed from its start screen
     if (!(st.playing && huntById(st.huntId) && huntById(st.huntId).stages[st.stage])) st.playing = false; else hunt = huntById(st.huntId);
     renderHome(); renderHunts(); show("hunts");
