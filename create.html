@@ -39,7 +39,7 @@ label{display:block;font-weight:800;margin-top:14px}
 input[type=text],textarea{width:100%;font-size:16px;padding:12px 14px;border-radius:14px;border:2px solid light-dark(#cde9f6,#1d4a64);background:var(--card);margin-top:6px}
 textarea{min-height:76px;resize:vertical}
 </style>
-<header><div><b id="htitle">Treasure hunt</b><span id="chip" hidden>0 pts</span></div></header>
+<header><div><b id="htitle">Treasure hunt</b><span id="chip" hidden>0 pts</span><button id="makerBtn" hidden style="min-height:40px;padding:6px 14px;border-radius:99px;background:#fff;color:#00639a;font-size:15px">My hunts</button></div></header>
 
 <main>
 
@@ -537,7 +537,8 @@ let st = { screen: "home", team: "", stage: 0, score: 0, misses: 0, hints: [], d
 const hintOn = () => !!(st.hints && st.hints[st.stage]);
 const todo = () => hunt.stages.map((_, i) => i).filter(i => !st.done.includes(i));
 const nextTodo = from => { const n = hunt.stages.length; for (let k = 1; k <= n; k++) { const i = (from + k) % n; if (!st.done.includes(i)) return i; } return -1; };
-const save = () => { store.set("unhunt.state", st); };
+const STATE_KEY = "unhunt.state." + MODE; // the play page and the maker each keep their own game
+const save = () => { store.set(STATE_KEY, st); };
 const saveLib = async () => { const ok = await idb.set("unhunt.lib", clean(lib)); if (!ok) $("eMeter").textContent = "This device is out of storage space. Use fewer or smaller photos."; };
 const allHunts = () => (shipped.length ? shipped : [DEMO]).concat(MODE === "play" ? [] : lib.hunts);
 const huntById = id => allHunts().find(h => h.id === id);
@@ -1033,10 +1034,11 @@ $("impFile").addEventListener("change", async e => { const f = e.target.files[0]
 $("impPasteBtn").addEventListener("click", () => { $("pasteBox").hidden = !$("pasteBox").hidden; });
 $("impGo").addEventListener("click", () => importText($("impText").value));
 $("huntsBtn").addEventListener("click", () => { renderHunts(); show("hunts"); });
+$("makerBtn").addEventListener("click", () => { try { rec && rec.abort(); } catch (e) {} renderHunts(); show("hunts"); });
 
 // ---------- start ----------
 async function start(data) {
-  const saved = (data && data.st) || store.get("unhunt.state");
+  const saved = (data && data.st) || store.get(STATE_KEY) || (MODE === "play" ? store.get("unhunt.state") : null);
   if (saved) st = { ...st, ...saved };
   if (!Array.isArray(st.done)) st.done = st.playing ? Array.from({ length: st.stage }, (_, i) => i) : []; // saved by the older in-order version
   if (!Array.isArray(st.hints)) st.hints = [];
@@ -1049,8 +1051,12 @@ async function start(data) {
     const r = await fetch("hunts.json", { cache: "no-cache" });
     if (r.ok) { const hs = parseHunts(await r.text()); const seen = new Set(shipped.map(h => h.id)); shipped = shipped.concat(hs.filter(h => !seen.has(h.id))); }
   } catch (e) {}
-  if (st.playing && huntById(st.huntId) && huntById(st.huntId).stages[st.stage]) { hunt = huntById(st.huntId); renderHome(); renderStage(); }
-  else if (MODE === "create") { st.playing = false; renderHome(); renderHunts(); show("hunts"); }
+  $("makerBtn").hidden = MODE !== "create";
+  if (MODE === "create") { // the maker always opens on the hunt list; a test game can be resumed from its start screen
+    if (!(st.playing && huntById(st.huntId) && huntById(st.huntId).stages[st.stage])) st.playing = false; else hunt = huntById(st.huntId);
+    renderHome(); renderHunts(); show("hunts");
+  }
+  else if (st.playing && huntById(st.huntId) && huntById(st.huntId).stages[st.stage]) { hunt = huntById(st.huntId); renderHome(); renderStage(); }
   else { st.playing = false; renderHome(); show("home"); }
   window.claude?.hot?.snapshot?.(() => ({ st }));
   allHunts().forEach(h => h.demo && h.stages.forEach(s => refsOf(s)));
