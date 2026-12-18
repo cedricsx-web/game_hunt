@@ -49,16 +49,30 @@ textarea{min-height:76px;resize:vertical}
 .hero p{max-width:34ch;margin:10px 0 18px}
 .hero svg{position:absolute;right:-28px;bottom:-30px;width:46%;max-width:230px;opacity:.95}
 .hero .big{position:relative}
+.choose button{display:flex;gap:14px;align-items:center;width:100%;text-align:left;background:var(--card);border-radius:22px;padding:12px;margin-top:12px;border:3px solid light-dark(#cde9f6,#1d4a64);font-weight:400}
+.choose button:hover{border-color:var(--blue)}
+.choose .pic{width:84px;height:84px;border-radius:50%;flex:none;border:6px solid var(--sun);background:var(--blue) center/cover;display:grid;place-items:center}
+.choose .pic svg{width:56%;height:56%}
+.choose b{font-family:"Baloo 2";font-size:24px;line-height:1.1;display:block}
+.choose .age{display:inline-block;background:var(--blue);color:#fff;border-radius:99px;padding:1px 10px;font-size:14px;font-weight:800;margin-top:4px}
+.choose .n{color:var(--soft);font-size:15px;margin-left:6px}
 #team{color:var(--ink);background:var(--card)}
 .pick{display:flex;gap:8px;flex-wrap:wrap;margin:-6px 0 16px;position:relative;max-width:80%}
 .pick button{min-height:40px;padding:6px 14px;border-radius:99px;background:#ffffff33;color:#fff;font-size:15px}
 .pick button[aria-pressed=true]{background:#fff;color:#00639a}
 </style>
 <section id="s-home">
-  <div class="hero">
+  <div id="chooser" hidden>
+    <h1 style="font-size:clamp(32px,8vw,46px);margin:6px 0 2px">Choose your hunt</h1>
+    <p class="soft" style="margin:0">Pick the one that fits your team.</p>
+    <div class="choose" id="chooseList"></div>
+    <p class="soft" id="noHunts" hidden>No hunt is open right now. Please ask a tour guide.</p>
+  </div>
+  <div class="hero" id="hero">
+    <button class="link" id="otherHunts" hidden style="color:#fff;padding:0 0 6px;min-height:36px;position:relative">← Choose another hunt</button>
     <h1 id="hHuntTitle">The Lost Luggage of the UN</h1>
     <p id="hIntro">Find each object, snap a photo, and the phone checks if you found the right one.</p>
-    <div class="pick" id="pick"></div>
+    <p id="hAge" style="margin:-8px 0 16px;font-weight:800;position:relative" hidden></p>
     <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="85" cy="85" r="58" fill="none" stroke="#ffc20e" stroke-width="18"/><circle cx="85" cy="85" r="45" fill="#7fd3f5" opacity=".55"/><path d="M128 128l52 52" stroke="#ffc20e" stroke-width="24" stroke-linecap="round"/><path d="M60 70q15-22 38-14" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round"/></svg>
     <label for="team" style="margin-top:0">Team name</label>
     <input id="team" type="text" placeholder="The Blue Helmets" autocomplete="off" style="max-width:62%;position:relative">
@@ -191,7 +205,8 @@ textarea{min-height:76px;resize:vertical}
 <style>
 .st{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:18px;padding:10px;margin-top:10px;flex-wrap:wrap}
 .st img{width:64px;height:64px;object-fit:cover;border-radius:12px;background:var(--bg)}
-.st>div{flex:1 1 120px}.st button{min-height:44px;padding:8px 12px}
+.st>div{flex:1 1 120px}
+.st .ph{width:64px;height:64px;border-radius:12px;background:var(--blue);display:grid;place-items:center;flex:none}.st .ph svg{width:55%;height:55%}.st button{min-height:44px;padding:8px 12px}
 .thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.thumbs span{position:relative}.thumbs img{width:72px;height:72px;object-fit:cover;border-radius:10px;display:block}
 .thumbs button{position:absolute;top:-8px;right:-8px;min-height:28px;width:28px;padding:0;border-radius:50%;background:var(--no);color:#fff;font-size:15px}
 .drop{border:3px dashed light-dark(#9fd6ef,#2a6283);border-radius:18px;padding:14px;margin-top:8px;text-align:center}
@@ -210,13 +225,27 @@ textarea{min-height:76px;resize:vertical}
 .swatches button{width:56px;height:56px;border-radius:50%;padding:0;border:4px solid transparent;box-shadow:0 0 0 2px #0002}
 .swatches button[aria-pressed=true]{border-color:var(--ink)}
 .words{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 12px}
+.vis{display:flex;align-items:center;gap:8px;background:none;min-height:44px;padding:4px 0;font-weight:800;font-size:15px;color:var(--ink)}
+.vis i{width:46px;height:28px;border-radius:99px;background:light-dark(#c9d6dd,#2b4a5c);position:relative;flex:none;transition:background .2s}
+.vis i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}
+.vis[aria-checked=true] i{background:var(--ok)}.vis[aria-checked=true] i::after{transform:translateX(18px)}
+.status{font-size:13px;font-weight:800;border-radius:99px;padding:1px 9px;display:inline-block;margin-top:4px}
+.status.ok{background:#d6f3df;color:#1a6b35}.status.warn{background:#fff1c7;color:#7a5600}.status.new{background:light-dark(#e3eef4,#1d4a64);color:var(--ink)}
+.sync{background:var(--sun);color:#0b2433;border-radius:18px;padding:12px 16px;font-weight:800;margin-top:12px}
+#delHunt[data-sure]{background:var(--no);color:#fff;border-color:var(--no)}
 .pill{display:inline-block;background:var(--sun);color:#0b2433;border-radius:99px;padding:0 10px;font-size:13px;font-weight:800;margin-left:6px}
 </style>
 <section id="s-hunts" hidden>
   <h2>Your hunts</h2>
-  <p class="soft">Hunts you make here are saved in this browser. To put them on every parent's phone, export them and upload the file to the website (see the bottom of this page).</p>
+  <p class="soft">Hunts you make here are saved in this browser. Switch on <b>Show on website</b> for the hunts families should see, then save hunts.json and upload it to GitHub (bottom of this page).</p>
+  <div class="sync" id="syncMsg" hidden></div>
   <div id="huntList"></div>
   <button class="big" id="newHunt" style="margin-top:14px">New hunt</button>
+  <div id="siteOnly" hidden>
+    <h3 style="margin-top:24px">On the website, not on this device</h3>
+    <p class="soft" style="margin:4px 0 0">These are in the hunts.json file on your website. Bring one here to edit it, or upload a new hunts.json to remove them.</p>
+    <div id="siteList"></div>
+  </div>
   <div class="card">
     <h3>Move hunts between devices</h3>
     <p class="soft" style="margin-bottom:0">Export saves all your hunts as one file named hunts.json. Upload that file next to index.html on your website and every phone will see the hunts. You can also import a file or code here to keep editing on another device.</p>
@@ -292,7 +321,7 @@ textarea{min-height:76px;resize:vertical}
   <div class="row" style="margin-top:20px"><button class="big" id="playThis">Play this hunt</button><button class="sec" id="delHunt">Delete hunt</button></div>
 </section>
 
-<p class="soft" style="text-align:center;margin-top:30px">Demo pictures: sample photos from the scikit-image library and a generated painting.</p>
+<p class="soft" id="credit" style="text-align:center;margin-top:30px">Demo pictures: sample photos from the scikit-image library and a generated painting.</p>
 </main>
 
 <script>
@@ -540,7 +569,31 @@ const nextTodo = from => { const n = hunt.stages.length; for (let k = 1; k <= n;
 const STATE_KEY = "unhunt.state." + MODE; // the play page and the maker each keep their own game
 const save = () => { store.set(STATE_KEY, st); };
 const saveLib = async () => { const ok = await idb.set("unhunt.lib", clean(lib)); if (!ok) $("eMeter").textContent = "This device is out of storage space. Use fewer or smaller photos."; };
-const allHunts = () => (shipped.length ? shipped : [DEMO]).concat(MODE === "play" ? [] : lib.hunts);
+let siteChecked = false;   // true when this page could read hunts.json (on the website), so upload status is known
+const siteOnly = () => shipped.filter(h => !lib.hunts.some(l => l.id === h.id));
+const allHunts = () => MODE === "play"
+  ? (shipped.length ? shipped.filter(h => !h.hidden) : [DEMO])
+  : (lib.hunts.length || shipped.length ? lib.hunts.concat(siteOnly()) : [DEMO]);
+const playable = () => allHunts().filter(h => h.stages && h.stages.length);
+const sig = h => JSON.stringify(validHunt(clean(h)));
+function siteStatus(h) { // for a hunt on this device: how it compares with the website copy
+  if (!siteChecked) return null;
+  const w = shipped.find(x => x.id === h.id);
+  if (!w) return h.hidden ? null : ["new", "Not uploaded yet"];
+  return sig(w) === sig(h) ? (h.hidden ? ["ok", "Hidden on the website"] : ["ok", "On the website"]) : ["warn", "Changed: upload hunts.json again"];
+}
+const MAG = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><circle cx="10" cy="10" r="6"/><path d="M14.5 14.5l6 6"/></svg>';
+function thumbEl(src, s) { // a small picture for lists, or an icon when there is no photo
+  if (src) { const im = new Image(); im.alt = ""; im.src = src; return im; }
+  const d = document.createElement("span"); d.className = "ph";
+  const ty = s ? typeOf(s) : "";
+  d.innerHTML = ICONS[ty] || MAG; if (ty === "color" && COLORS[s.color]) d.style.background = COLORS[s.color].hex;
+  return d;
+}
+function huntPic(h) { // picture for a hunt card: first photo clue, else an icon
+  const s = h.stages.find(x => TYPES[typeOf(x)].photos && thumbFor(x));
+  return s ? thumbFor(s) : "";
+}
 const huntById = id => allHunts().find(h => h.id === id);
 const isLocal = h => lib.hunts.includes(h);
 
@@ -617,23 +670,35 @@ document.addEventListener("click", e => { const g = e.target.closest("[data-go]"
 
 // ---------- home ----------
 function renderHome() {
-  if (!st.playing) hunt = huntById(st.huntId) || allHunts()[0];
-  $("hHuntTitle").textContent = hunt.title || "Treasure hunt";
-  $("hIntro").textContent = hunt.intro || "Find each object, snap a photo, and the phone checks if you found the right one.";
-  $("htitle").textContent = hunt.title || "Treasure hunt";
-  const P = $("pick"); P.innerHTML = "";
-  const list = allHunts().filter(h => h.stages && h.stages.length);
-  if (list.length > 1 && !st.playing) for (const h of list) {
-    const b = document.createElement("button"); b.textContent = (h.title || "Untitled hunt") + (h.age ? " · ages " + h.age : ""); b.setAttribute("aria-pressed", h === hunt);
-    b.onclick = () => { st.huntId = h.id; renderHome(); save(); }; P.appendChild(b);
+  const list = playable();
+  if (!st.playing) hunt = list.find(h => h.id === st.huntId) || list[0] || DEMO;
+  const choosing = !st.playing && list.length > 1 && !st.chosen;
+  $("chooser").hidden = !choosing; $("hero").hidden = choosing || !list.length;
+  $("noHunts").hidden = list.length > 0; if (!list.length) $("chooser").hidden = false;
+  const C = $("chooseList"); C.innerHTML = "";
+  if (choosing) for (const h of list) {
+    const b = document.createElement("button"), pic = document.createElement("span"), txt = document.createElement("span");
+    pic.className = "pic"; const ph = huntPic(h); if (ph) pic.style.backgroundImage = `url("${ph}")`; else pic.innerHTML = MAG;
+    const t = document.createElement("b"); t.textContent = h.title || "Treasure hunt"; txt.appendChild(t);
+    if (h.age) { const a = document.createElement("span"); a.className = "age"; a.textContent = "Ages " + h.age; txt.appendChild(a); }
+    const n = document.createElement("span"); n.className = "n"; n.textContent = h.stages.length + (h.stages.length === 1 ? " clue" : " clues") + (MODE === "create" && h.hidden ? " · hidden on website" : ""); txt.appendChild(n);
+    b.append(pic, txt); b.onclick = () => { st.huntId = h.id; st.chosen = true; save(); renderHome(); scrollTo(0, 0); };
+    C.appendChild(b);
   }
-  $("cardsBtn").hidden = !hunt.demo;
+  $("otherHunts").hidden = st.playing || list.length < 2;
+  $("hHuntTitle").textContent = hunt.title || "Treasure hunt";
+  $("hAge").hidden = !hunt.age; $("hAge").textContent = hunt.age ? "For ages " + hunt.age : "";
+  $("hIntro").textContent = hunt.intro || "Find each object, snap a photo, and the phone checks if you found the right one.";
+  $("htitle").textContent = MODE === "create" ? "Hunt maker" : choosing ? "Treasure hunt" : hunt.title || "Treasure hunt";
+  $("cardsBtn").hidden = !hunt.demo || choosing;
+  $("credit").hidden = !allHunts().some(h => h.demo);
   $("huntsBtn").hidden = MODE === "play"; $("huntsBtn").textContent = "My hunts";
   $("homeNote").textContent = hunt.demo && MODE === "play" ? "No hunts have been added to this website yet, so this is the demo. Show the test cards on another screen, then play with a phone." : hunt.demo ? "This is the demo hunt. Show the test cards on another screen or print them, then play with a phone." : "If the phone keeps missing an object the kids found, use Grown-up help on the clue screen.";
   $("resumeBtn").hidden = !st.playing;
   $("startBtn").textContent = st.playing ? "Start over" : "Start the hunt";
   $("team").value = st.team || "";
 }
+$("otherHunts").addEventListener("click", () => { st.chosen = false; save(); renderHome(); scrollTo(0, 0); });
 
 // ---------- playing ----------
 function renderStage() {
@@ -800,13 +865,13 @@ $("holdBtn").addEventListener("pointerdown", e => { e.preventDefault(); $("holdB
 ["pointerup", "pointerleave", "pointercancel"].forEach(t => $("holdBtn").addEventListener(t, holdEnd));
 $("holdBtn").addEventListener("contextmenu", e => e.preventDefault());
 $("startBtn").addEventListener("click", () => {
-  if (!st.playing) hunt = huntById(st.huntId) || allHunts()[0];
+  if (!st.playing) hunt = playable().find(h => h.id === st.huntId) || hunt;
   if (!hunt.stages.length) { renderHunts(); show("hunts"); return; }
-  st = { screen: "stage", team: $("team").value.trim(), stage: 0, score: 0, misses: 0, hints: [], done: [], t0: Date.now(), photos: [], teamPhoto: "", playing: true, huntId: hunt.id };
+  st = { screen: "stage", team: $("team").value.trim(), stage: 0, score: 0, misses: 0, hints: [], done: [], t0: Date.now(), photos: [], teamPhoto: "", playing: true, chosen: true, huntId: hunt.id };
   renderStage();
 });
 $("resumeBtn").addEventListener("click", renderStage);
-$("againBtn").addEventListener("click", () => { renderHome(); show("home"); });
+$("againBtn").addEventListener("click", () => { st.chosen = false; renderHome(); show("home"); });
 $("team").addEventListener("input", e => { st.team = e.target.value; save(); });
 $("cardsBtn").addEventListener("click", () => {
   const L = $("cardList"); L.innerHTML = "";
@@ -816,21 +881,34 @@ $("cardsBtn").addEventListener("click", () => {
 
 // ---------- hunt library ----------
 function btn(label, fn, cls = "sec") { const b = document.createElement("button"); b.className = cls; b.textContent = label; b.onclick = fn; return b; }
+function huntRow(h, local) {
+  const d = document.createElement("div"); d.className = "st";
+  const im = thumbEl(huntPic(h));
+  const t = document.createElement("div"), b = document.createElement("b"); b.textContent = h.title || "Untitled hunt";
+  if (h.demo) { const p = document.createElement("span"); p.className = "pill"; p.textContent = "Demo"; b.appendChild(p); }
+  const sm = document.createElement("div"); sm.className = "soft"; sm.textContent = (h.age ? "Ages " + h.age + " · " : "") + h.stages.length + (h.stages.length === 1 ? " clue" : " clues"); t.append(b, sm);
+  if (local) {
+    const st2 = siteStatus(h); if (st2) { const s = document.createElement("span"); s.className = "status " + st2[0]; s.textContent = st2[1]; t.appendChild(s); }
+    const v = document.createElement("button"); v.className = "vis"; v.setAttribute("role", "switch"); v.setAttribute("aria-checked", !h.hidden);
+    v.innerHTML = "<i></i>"; v.append(document.createTextNode("Show on website"));
+    v.onclick = async () => { h.hidden = !h.hidden ? true : undefined; if (!h.hidden) delete h.hidden; await saveLib(); renderHunts(); };
+    t.appendChild(v);
+  }
+  d.append(im, t);
+  if (local) d.append(btn("Edit", () => openHunt(h)));
+  else if (!h.demo) d.append(btn("Bring here", async () => { lib.hunts.push(clean(h)); await saveLib(); renderHunts(); }));
+  if (h.stages.length) d.append(btn("Play", () => { st.huntId = h.id; st.chosen = true; renderHome(); show("home"); }));
+  return d;
+}
 function renderHunts() {
   $("htitle").textContent = "Hunt maker";
   const L = $("huntList"); L.innerHTML = "";
-  for (const h of allHunts()) {
-    const d = document.createElement("div"); d.className = "st";
-    const im = new Image(); im.alt = ""; im.src = h.stages[0] ? thumbFor(h.stages[0]) : "";
-    const t = document.createElement("div"), b = document.createElement("b"); b.textContent = h.title || "Untitled hunt";
-    if (!isLocal(h)) { const p = document.createElement("span"); p.className = "pill"; p.textContent = h.demo ? "Demo" : "On the website"; b.appendChild(p); }
-    const sm = document.createElement("div"); sm.className = "soft"; sm.textContent = (h.age ? "Ages " + h.age + " · " : "") + h.stages.length + (h.stages.length === 1 ? " clue" : " clues"); t.append(b, sm);
-    d.append(im, t);
-    if (isLocal(h)) d.append(btn("Edit", () => openHunt(h)));
-    else if (!h.demo) d.append(btn("Copy to edit", async () => { const c = clean(h); c.id = uid(); c.title = (c.title || "Hunt") + " (copy)"; lib.hunts.push(c); await saveLib(); openHunt(c); }));
-    if (h.stages.length) d.append(btn("Play", () => { st.huntId = h.id; renderHome(); show("home"); }));
-    L.appendChild(d);
-  }
+  if (!lib.hunts.length) { const p = document.createElement("p"); p.className = "soft"; p.textContent = "No hunts on this device yet. Tap New hunt to make one."; L.appendChild(p); if (!shipped.length) L.appendChild(huntRow(DEMO, false)); }
+  for (const h of lib.hunts) L.appendChild(huntRow(h, true));
+  const so = siteOnly(); $("siteOnly").hidden = !so.length; $("siteList").innerHTML = ""; for (const h of so) $("siteList").appendChild(huntRow(h, false));
+  const pending = siteChecked && (lib.hunts.some(h => { const s = siteStatus(h); return s && s[0] !== "ok"; }) || so.length);
+  $("syncMsg").hidden = !pending;
+  $("syncMsg").textContent = "Your website isn't up to date with this device. Save hunts.json below and upload it to GitHub to update what families see." + (so.length ? " Hunts listed under “On the website, not on this device” will be removed from the website unless you bring them here first." : "");
 }
 let cur = null, draft = null, editIdx = -1;
 $("newHunt").addEventListener("click", async () => { const h = { id: uid(), title: "New hunt", intro: "", stages: [] }; lib.hunts.push(h); await saveLib(); openHunt(h); });
@@ -841,8 +919,7 @@ function renderSetup() {
   if (!cur.stages.length) { const p = document.createElement("p"); p.className = "soft"; p.textContent = "No clues yet. Add your first one."; L.appendChild(p); }
   cur.stages.forEach((s, i) => {
     const d = document.createElement("div"); d.className = "st";
-    const im = new Image(); im.src = TYPES[typeOf(s)].photos ? thumbFor(s) : ""; im.alt = "";
-    if (typeOf(s) === "color" && COLORS[s.color]) im.style.background = COLORS[s.color].hex;
+    const im = thumbEl(TYPES[typeOf(s)].photos ? thumbFor(s) : "", s);
     const t = document.createElement("div"), b = document.createElement("b"); b.textContent = (i + 1) + ". " + (s.title || "Untitled");
     const ty = typeOf(s), np = (s.refs || []).length;
     const sm = document.createElement("div"); sm.className = "soft"; sm.textContent = TYPES[ty].label + (TYPES[ty].photos ? ` · ${np} ${np === 1 ? "photo" : "photos"}` : ty === "color" && COLORS[s.color] ? " · " + COLORS[s.color].name : ""); t.append(b, sm);
@@ -970,12 +1047,12 @@ $("huntIntro").addEventListener("input", e => { cur.intro = e.target.value; save
 $("huntAge").addEventListener("input", e => { cur.age = e.target.value.trim(); saveLib(); });
 $("playThis").addEventListener("click", () => {
   if (!cur.stages.length) { $("stList").scrollIntoView(); return; }
-  cur.stages.forEach(s => delete s._refs); st.huntId = cur.id; renderHome(); show("home");
+  cur.stages.forEach(s => delete s._refs); st.huntId = cur.id; st.chosen = true; renderHome(); show("home");
 });
 $("delHunt").addEventListener("click", async () => {
   const b = $("delHunt");
-  if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Delete for good?"; return; }
-  lib.hunts = lib.hunts.filter(h => h !== cur); await saveLib();
+  if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Tap again to delete"; setTimeout(() => { if (b.dataset.sure) { delete b.dataset.sure; b.textContent = "Delete hunt"; } }, 5000); return; }
+  delete b.dataset.sure; lib.hunts = lib.hunts.filter(h => h.id !== cur.id); await saveLib();
   if (st.huntId === cur.id) st.huntId = allHunts()[0].id;
   renderHunts(); show("hunts");
 });
@@ -1016,7 +1093,7 @@ function validHunt(h) {
     refs: Array.isArray(s.refs) ? s.refs.filter(r => r && typeof r.p === "string" && typeof r.d === "string" && r.n > 0) : [],
     details: Array.isArray(s.details) ? s.details.map(v => typeof v === "number" ? v : null) : undefined
   })).filter(s => TYPES[s.type].photos ? s.refs.length : s.type === "answer" ? listOf(s.answers).length : s.type === "color" ? !!s.color : s.type === "sound" ? s.words && Object.keys(s.words).length : true);
-  return { id: typeof h.id === "string" ? h.id.slice(0, 40) : uid(), title: str(h.title) || "Imported hunt", age: str(h.age).slice(0, 20), intro: str(h.intro), stages };
+  return { id: typeof h.id === "string" ? h.id.slice(0, 40) : uid(), title: str(h.title) || "Imported hunt", age: str(h.age).slice(0, 20), intro: str(h.intro), hidden: h.hidden === true ? true : undefined, stages };
 }
 function parseHunts(text) {
   const j = JSON.parse(text), arr = Array.isArray(j) ? j : Array.isArray(j.hunts) ? j.hunts : [j];
@@ -1025,7 +1102,7 @@ function parseHunts(text) {
 async function importText(text) {
   try {
     const hs = parseHunts(text); if (!hs.length) throw 0;
-    for (const h of hs) { if (huntById(h.id)) h.id = uid(); lib.hunts.push(h); }
+    for (const h of hs) { const i = lib.hunts.findIndex(x => x.id === h.id); if (i >= 0) lib.hunts[i] = h; else lib.hunts.push(h); }
     await saveLib(); renderHunts();
     $("ioMsg").textContent = `Imported ${hs.length} ${hs.length === 1 ? "hunt" : "hunts"}.`; $("pasteBox").hidden = true; $("impText").value = "";
   } catch (e) { $("ioMsg").textContent = "That doesn't look like a hunt file or code."; }
@@ -1049,6 +1126,7 @@ async function start(data) {
   if (MODE !== "play" && old && old.stages && old.stages.length && !lib.hunts.some(h => h.migrated)) { lib.hunts.push({ ...old, id: uid(), migrated: true }); saveLib(); }
   try { // hunts.json uploaded next to the page on the website
     const r = await fetch("hunts.json", { cache: "no-cache" });
+    siteChecked = r.ok || r.status === 404;
     if (r.ok) { const hs = parseHunts(await r.text()); const seen = new Set(shipped.map(h => h.id)); shipped = shipped.concat(hs.filter(h => !seen.has(h.id))); }
   } catch (e) {}
   $("makerBtn").hidden = MODE !== "create";
