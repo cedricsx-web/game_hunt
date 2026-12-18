@@ -84,20 +84,42 @@ textarea{min-height:76px;resize:vertical}
 .hint{background:light-dark(#fff6d6,#3a3210);border-radius:16px;padding:12px 16px;margin-bottom:12px}
 .snap{display:flex;align-items:center;justify-content:center;gap:12px}
 .snap svg{width:30px;height:30px}
+.spy .icon{position:absolute;inset:0;display:grid;place-items:center;background:var(--blue)}
+.spy .icon svg{width:58%;height:58%}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.choices button{background:var(--card);border:3px solid light-dark(#9fd6ef,#2a6283);font-size:20px;min-height:60px}
+.choices button.wrong{border-color:var(--no);opacity:.55}
+.typed{display:flex;gap:10px}.typed input{margin:0;font-size:20px}.typed button{flex:none}
+.langs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.langs button{background:var(--card);border:3px solid light-dark(#9fd6ef,#2a6283);font-size:19px;min-height:58px;display:flex;align-items:center;justify-content:center;gap:8px}
+.langs button.on{border-color:var(--sun);background:var(--sun);color:#0b2433;animation:pulse 1s ease-in-out infinite alternate}
+@keyframes pulse{to{transform:scale(1.05)}}
+.langs>div{display:flex;flex-direction:column}.langs>div>button:first-child{width:100%}
+.langs .hear{font-size:14px;min-height:44px;background:none;border:0;text-decoration:underline;color:var(--deep)}
+.say{text-align:center;font-weight:800;min-height:1.5em;margin:10px 0 0}
 </style>
 <section id="s-stage" class="stage" hidden>
   <div class="dots" id="dots"></div>
-  <div class="spy"><img id="spyImg" alt="A peek at what to find"></div>
+  <div class="spy"><img id="spyImg" alt="A peek at what to find"><div class="icon" id="spyIcon" hidden></div></div>
   <h2 id="stTitle"></h2>
   <p class="story" id="stStory"></p>
   <div class="clue" id="stClue"></div>
   <div class="hint" id="stHint" hidden></div>
-  <button class="big snap" id="snapBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg>Snap it!</button>
+  <button class="big snap" id="snapBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg><span id="snapLabel">Snap it!</span></button>
+  <div id="ctlAnswer" hidden>
+    <div class="choices" id="ansChoices"></div>
+    <div class="typed" id="ansTyped"><input id="ansInput" type="text" autocomplete="off" aria-label="Your answer" placeholder="Your answer"><button class="big" id="ansGo" style="width:auto">Check</button></div>
+  </div>
+  <div id="ctlSound" hidden>
+    <p style="text-align:center;margin:0 0 10px">Pick a language, then say the word out loud.</p>
+    <div class="langs" id="langs"></div>
+  </div>
+  <p class="say" id="inlineMsg" aria-live="polite"></p>
   <input id="shot" type="file" accept="image/*" capture="environment" hidden>
   <div class="row" style="margin-top:12px"><button class="sec" id="hintBtn">Hint (−20 pts)</button><button class="sec" id="skipBtn">Skip this clue</button></div>
   <button class="link" id="helpBtn" style="display:block;margin:6px auto 0">Grown-up help</button>
   <div class="card" id="helpBox" hidden>
-    <p style="margin-top:0">If the phone keeps missing an object the kids really found, press and hold below for 2 seconds. They get half the points.</p>
+    <p style="margin-top:0" id="helpText">If the phone keeps missing an object the kids really found, press and hold below for 2 seconds. They get half the points.</p>
     <button class="big" id="holdBtn" style="background:var(--deep);color:#fff;box-shadow:none">Hold to mark as found</button>
   </div>
 </section>
@@ -140,11 +162,14 @@ textarea{min-height:76px;resize:vertical}
 .cert .score{font-family:"Baloo 2";font-size:72px;line-height:1;color:#0b2433}
 .photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px;margin-top:14px}
 .photos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px}
+.teamPhoto{width:100%;max-height:340px;object-fit:cover;border-radius:18px;border:6px solid var(--sun);margin:12px 0 4px;display:block}
 </style>
 <section id="s-end" hidden>
   <div class="cert">
     <p style="margin:0;font-weight:800">UN Kids Day · Official Treasure Hunters</p>
+    <img id="eTeamPhoto" class="teamPhoto" alt="Team photo" hidden>
     <h2 id="eTeam"></h2>
+    <p style="margin:2px 0 0" id="eHunt"></p>
     <p>found everything in <b id="eTime"></b></p>
     <div class="score" id="eScore"></div><p style="margin-top:0">points</p>
     <div class="photos" id="ePhotos"></div>
@@ -178,6 +203,13 @@ textarea{min-height:76px;resize:vertical}
 .cropArea{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden;border-radius:14px;margin:10px 0 14px;cursor:crosshair}
 .cropArea img{width:100%;display:block;pointer-events:none;-webkit-user-drag:none}
 #cropBox{position:absolute;border:3px solid var(--sun);box-shadow:0 0 0 9999px #000a;border-radius:4px}
+.types{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px}
+.types button{background:var(--card);border:3px solid light-dark(#cde9f6,#1d4a64);font-size:15px;min-height:52px;padding:8px}
+.types button[aria-pressed=true]{border-color:var(--blue);background:light-dark(#d9f1fb,#123a52)}
+.swatches{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.swatches button{width:56px;height:56px;border-radius:50%;padding:0;border:4px solid transparent;box-shadow:0 0 0 2px #0002}
+.swatches button[aria-pressed=true]{border-color:var(--ink)}
+.words{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 12px}
 .pill{display:inline-block;background:var(--sun);color:#0b2433;border-radius:99px;padding:0 10px;font-size:13px;font-weight:800;margin-left:6px}
 </style>
 <section id="s-hunts" hidden>
@@ -207,8 +239,9 @@ textarea{min-height:76px;resize:vertical}
 <section id="s-setup" hidden>
   <button class="link" data-go="hunts" style="padding-left:0">← All hunts</button>
   <h2>Edit hunt</h2>
-  <p class="soft">Pick objects with lots of detail: paintings, posters, flags, signs, patterned fabric, book covers. Plain objects (a white cup, a grey wall) won't work.</p>
+  <p class="soft">Mix clue types: photo finds, a person with a secret badge, questions, colours, saying a word in a UN language, and a team photo for the certificate.</p>
   <label for="huntTitle">Hunt title</label><input id="huntTitle" type="text">
+  <label for="huntAge">Age group</label><input id="huntAge" type="text" placeholder="3–5">
   <label for="huntIntro">Opening story</label><textarea id="huntIntro"></textarea>
   <h3 style="margin-top:22px">Clues</h3>
   <div id="stList"></div>
@@ -217,9 +250,13 @@ textarea{min-height:76px;resize:vertical}
     <h3 id="edHead">New clue</h3>
     <label for="eTitle">Title</label><input id="eTitle" type="text" placeholder="Coffee break">
     <label for="eStory">Story</label><textarea id="eStory" placeholder="Diplomats need energy for long meetings…"></textarea>
-    <label for="eClue">Clue</label><input id="eClue" type="text" placeholder="Find the little red cup with a spoon.">
+    <label>Type of clue</label>
+    <div class="types" id="eTypes"></div>
+    <p class="soft" id="eTypeTip" style="margin:8px 0 0"></p>
+    <label for="eClue" id="eClueLabel">Clue</label><input id="eClue" type="text" placeholder="Find the little red cup with a spoon.">
     <label for="eHint">Hint</label><input id="eHint" type="text" placeholder="It smells good!">
-    <label>Reference photos (2 or 3, from different angles)</label>
+    <div id="fPhoto">
+    <label id="ePhotosLabel">Reference photos (2 or 3, from different angles)</label>
     <div class="thumbs" id="eThumbs"></div>
     <div class="drop" id="drop">
       <div class="row"><label class="sec" for="eFile" style="text-align:center;border-radius:18px;padding:12px;margin:0;cursor:pointer">Choose photos</label><label class="sec" for="eCam" style="text-align:center;border-radius:18px;padding:12px;margin:0;cursor:pointer">Take a photo</label></div>
@@ -228,8 +265,27 @@ textarea{min-height:76px;resize:vertical}
     <p class="soft" style="margin:8px 0 0">For each photo you'll draw a box around the object, so the background is ignored. Green = lots of detail, yellow = add another photo, red = probably too plain.</p>
     <input id="eFile" type="file" accept="image/*" multiple hidden>
     <input id="eCam" type="file" accept="image/*" capture="environment" hidden>
+    </div>
+    <div id="fAnswer" hidden>
+      <label for="eAnswers">Correct answer(s)</label><input id="eAnswers" type="text" placeholder="7, seven, sept">
+      <p class="soft" style="margin:6px 0 0">Separate several accepted answers with commas. Capitals and accents don't matter.</p>
+      <label for="eChoices">Choices to tap (optional)</label><input id="eChoices" type="text" placeholder="5, 7, 12">
+      <p class="soft" style="margin:6px 0 0">With choices, kids tap an answer (best for little ones). Leave empty to let them type it.</p>
+    </div>
+    <div id="fColor" hidden>
+      <label>Colour to find</label>
+      <div class="swatches" id="eSwatches"></div>
+      <p class="soft" style="margin:8px 0 0">Any object counts, as long as the colour fills the middle of the photo.</p>
+    </div>
+    <div id="fSound" hidden>
+      <label>The word in the six UN languages (fill in at least one)</label>
+      <div class="words" id="eWords"></div>
+      <p class="soft" style="margin:8px 0 0">Kids guess the word from the clue, pick a language and say it. Voice works in Chrome on Android and Safari on iPhone, on your website. Where it doesn't, a grown-up confirms.</p>
+    </div>
+    <div id="fTestWrap">
     <label class="sec" for="eTest" style="text-align:center;border-radius:18px;padding:12px;margin-top:10px;cursor:pointer;display:block">Test a scan</label>
     <input id="eTest" type="file" accept="image/*" hidden>
+    </div>
     <div class="meter" id="eMeter"></div>
     <div class="row" style="margin-top:14px"><button class="big" id="eSave">Save clue</button><button class="sec" id="eCancel">Cancel</button></div>
   </div>
@@ -415,6 +471,32 @@ const CARDS = {"cat": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA
 const BUILTIN = null;
 const MODE = "play"; // "play": families only play; "create": organiser tools
 const FOUND = 28, CLOSE = 18;
+const TYPES = {
+  photo: { label: "Photo find", tip: "Kids photograph one specific object. Pick something with lots of detail: a painting, a poster, a flag, a sign.", clue: "Find the little red cup with a spoon.", snap: "Snap it!", photos: true },
+  badge: { label: "Person with badge", tip: "A colleague wears a printed badge or holds a picture card. Kids find the person, ask to see the badge and photograph it. Add photos of the badge itself; the person can move around.", clue: "Find a tour guide and ask to see their secret badge!", snap: "Snap the badge!", photos: true },
+  answer: { label: "Look & answer", tip: "Kids look at something and answer a question. No photo needed, so it works with plain objects too.", clue: "How many flags are on the wall?" },
+  color: { label: "Colour", tip: "Kids find anything of that colour and photograph it close up. Great for little ones.", clue: "Find something blue!", snap: "Snap the colour!" },
+  sound: { label: "Say it", tip: "Kids guess a word from your riddle and say it out loud in one of the six UN languages.", clue: "The UN works for it every day: no fighting, everyone gets along. What is it?" },
+  team: { label: "Team photo", tip: "Kids take a photo of their team. It goes big on their certificate. Any photo counts.", clue: "Take a photo of your whole team doing a peace sign!", snap: "Take the team photo!" }
+};
+const typeOf = s => TYPES[s && s.type] ? s.type : "photo";
+const COLORS = {
+  red: { name: "red", hex: "#e5243b", ok: (h, s, v) => (h < 12 || h >= 345) && s > .45 && v > .3 },
+  orange: { name: "orange", hex: "#fd6925", ok: (h, s, v) => h >= 12 && h < 40 && s > .5 && v > .45 },
+  yellow: { name: "yellow", hex: "#fcc30b", ok: (h, s, v) => h >= 40 && h < 70 && s > .45 && v > .45 },
+  green: { name: "green", hex: "#4c9f38", ok: (h, s, v) => h >= 70 && h < 165 && s > .3 && v > .2 },
+  blue: { name: "blue", hex: "#0a97d9", ok: (h, s, v) => h >= 165 && h < 255 && s > .35 && v > .2 },
+  purple: { name: "purple", hex: "#7a3fa0", ok: (h, s, v) => h >= 255 && h < 295 && s > .25 && v > .2 },
+  pink: { name: "pink", hex: "#f06ba8", ok: (h, s, v) => (h >= 295 && h < 345 && s > .25 && v > .45) || ((h < 12 || h >= 345) && s > .2 && s <= .45 && v > .6) }
+};
+const LANGS = [["ar", "ar-SA", "العربية"], ["zh", "zh-CN", "中文"], ["en", "en-US", "English"], ["fr", "fr-FR", "Français"], ["ru", "ru-RU", "Русский"], ["es", "es-ES", "Español"]];
+const norm = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f\u064b-\u0652]/g, "").replace(/[^\p{L}\p{N}]/gu, "");
+const ICONS = {
+  answer: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M8.5 8.5a3.5 3.5 0 1 1 5 3.2c-1 .5-1.5 1.2-1.5 2.3"/><circle cx="12" cy="18" r=".6" fill="#fff"/></svg>',
+  sound: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"><path d="M4 5h16v11H11l-5 4v-4H4z"/><path d="M8 10.5h8M8 13h5" stroke-linecap="round"/></svg>',
+  team: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><circle cx="8" cy="9" r="3"/><circle cx="16.5" cy="9.5" r="2.5"/><path d="M2.5 20c.5-3.5 2.7-5.5 5.5-5.5s5 2 5.5 5.5M13.5 15c2.6-.6 6.3.4 7 5" stroke-linecap="round"/></svg>',
+  badge: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"><rect x="5" y="6" width="14" height="15" rx="2"/><path d="M10 3h4v4h-4zM9 17h6" stroke-linecap="round"/><circle cx="12" cy="12" r="2.4"/></svg>'
+};
 const DEMO = {
   id: "demo", demo: true,
   title: "The Lost Luggage of the UN",
@@ -422,7 +504,11 @@ const DEMO = {
   stages: [
     { title: "The sleepy delegate", story: "The first thing missing is a furry friend who fell asleep in a suitcase.", clue: "Find the cat with big green eyes.", hint: "Look for orange stripes and long whiskers.", img: "cat" },
     { title: "Coffee break", story: "Diplomats need energy for very long meetings! Someone left their drink behind.", clue: "Find the little red cup with a spoon.", hint: "It sits on a red saucer on a wooden table.", img: "coffee" },
-    { title: "The secret painting", story: "Countries give the UN beautiful gifts. This colourful painting went missing!", clue: "Find the painting full of circles, triangles and lines.", hint: "Blue, yellow, red and green shapes everywhere.", img: "painting" }
+    { title: "The secret painting", story: "Countries give the UN beautiful gifts. This colourful painting went missing!", clue: "Find the painting full of circles, triangles and lines.", hint: "Blue, yellow, red and green shapes everywhere.", img: "painting" },
+    { type: "color", title: "Colour detectives", story: "The delegate's suitcase was a very bright colour.", clue: "Find something RED and fill the photo with it!", hint: "Look at the coffee test card.", color: "red" },
+    { type: "answer", title: "Counting delegates", story: "Before the meeting, the President counts who is here.", clue: "How many test cards are there?", hint: "Count the pictures on the test cards page.", answers: "3, three, trois, tres", choices: "2, 3, 5" },
+    { type: "sound", title: "The magic word", story: "To open the General Assembly doors, you must say the magic word.", clue: "It's what the UN works for: no fighting, everyone friends. Say it in any UN language!", hint: "In English it starts with P.", words: { ar: "سلام", zh: "和平", en: "peace", fr: "paix", ru: "мир", es: "paz" } },
+    { type: "team", title: "Team photo", story: "Every great mission ends with a team photo.", clue: "Take a photo of your whole team doing a peace sign!", hint: "Everyone in the picture!" }
   ]
 };
 const $ = id => document.getElementById(id);
@@ -447,7 +533,7 @@ const okImg = v => typeof v === "string" && /^data:image\/(jpeg|png|webp);base64
 let lib = { hunts: [] };       // hunts made on this device
 let shipped = [];              // hunts built into the page or loaded from hunts.json
 let hunt = DEMO;
-let st = { screen: "home", team: "", stage: 0, score: 0, misses: 0, hints: [], done: [], t0: 0, photos: [], playing: false, huntId: "demo" };
+let st = { screen: "home", team: "", stage: 0, score: 0, misses: 0, hints: [], done: [], t0: 0, photos: [], teamPhoto: "", playing: false, huntId: "demo" };
 const hintOn = () => !!(st.hints && st.hints[st.stage]);
 const todo = () => hunt.stages.map((_, i) => i).filter(i => !st.done.includes(i));
 const nextTodo = from => { const n = hunt.stages.length; for (let k = 1; k <= n; k++) { const i = (from + k) % n; if (!st.done.includes(i)) return i; } return -1; };
@@ -509,6 +595,21 @@ async function scoreFile(file, refs, onProg) {
   } finally { URL.revokeObjectURL(url); }
 }
 
+// Share of the middle of the photo that is the wanted colour (0..1)
+async function colorScore(file, key) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await loadImg(url), c = regionCanvas(img, { x: .25, y: .25, w: .5, h: .5 }, 160);
+    const px = c.getContext("2d").getImageData(0, 0, c.width, c.height).data, ok = COLORS[key].ok; let hit = 0;
+    for (let i = 0; i < px.length; i += 4) {
+      const r = px[i] / 255, g = px[i + 1] / 255, b = px[i + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+      let h = 0; if (d) h = mx === r ? 60 * (((g - b) / d) % 6) : mx === g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4); if (h < 0) h += 360;
+      if (ok(h, mx ? d / mx : 0, mx)) hit++;
+    }
+    return { frac: hit / (px.length / 4), thumb: thumbOf(img, 300) };
+  } finally { URL.revokeObjectURL(url); }
+}
+
 const screens = ["home", "stage", "check", "result", "end", "cards", "hunts", "setup"];
 function show(name) { st.screen = name; screens.forEach(s => $("s-" + s).hidden = s !== name); $("chip").hidden = !st.playing; $("chip").textContent = st.score + " pts"; scrollTo(0, 0); save(); }
 document.addEventListener("click", e => { const g = e.target.closest("[data-go]"); if (!g) return; if (g.dataset.go === "hunts") renderHunts(); if (g.dataset.go === "home") renderHome(); show(g.dataset.go); });
@@ -522,7 +623,7 @@ function renderHome() {
   const P = $("pick"); P.innerHTML = "";
   const list = allHunts().filter(h => h.stages && h.stages.length);
   if (list.length > 1 && !st.playing) for (const h of list) {
-    const b = document.createElement("button"); b.textContent = h.title || "Untitled hunt"; b.setAttribute("aria-pressed", h === hunt);
+    const b = document.createElement("button"); b.textContent = (h.title || "Untitled hunt") + (h.age ? " · ages " + h.age : ""); b.setAttribute("aria-pressed", h === hunt);
     b.onclick = () => { st.huntId = h.id; renderHome(); save(); }; P.appendChild(b);
   }
   $("cardsBtn").hidden = !hunt.demo;
@@ -535,49 +636,142 @@ function renderHome() {
 
 // ---------- playing ----------
 function renderStage() {
-  const s = hunt.stages[st.stage];
+  const s = hunt.stages[st.stage], type = typeOf(s);
   $("dots").innerHTML = hunt.stages.map((_, i) => `<button data-i="${i}" class="${st.done.includes(i) ? "done" : i === st.stage ? "now" : ""}" aria-label="Clue ${i + 1}${st.done.includes(i) ? ", found" : ""}">${st.done.includes(i) ? "✓" : i + 1}</button>`).join("");
   $("skipBtn").hidden = todo().length < 2;
   $("stTitle").textContent = s.title || ""; $("stStory").textContent = s.story || ""; $("stClue").textContent = s.clue || "";
   const hint = hintOn();
   $("stHint").textContent = s.hint || "Look closely!"; $("stHint").hidden = !hint;
   $("hintBtn").disabled = hint; $("hintBtn").style.opacity = hint ? .5 : 1;
-  const im = $("spyImg"); im.src = thumbFor(s);
-  const z = hint ? 1.3 : 3, ox = (st.stage * 37 % 60) - 30, oy = (st.stage * 53 % 50) - 25;
-  im.style.transform = `scale(${z}) translate(${hint ? 0 : ox}%,${hint ? 0 : oy}%)`; im.style.filter = hint ? "none" : "blur(2px)";
+  // spyglass: a peek at the object, or an icon for the other clue types
+  const im = $("spyImg"), icon = $("spyIcon"), th = (type === "photo" || type === "badge") ? thumbFor(s) : "";
+  im.hidden = !th; icon.hidden = !!th;
+  if (th) {
+    im.src = th;
+    const z = hint ? 1.3 : 3, ox = (st.stage * 37 % 60) - 30, oy = (st.stage * 53 % 50) - 25;
+    im.style.transform = `scale(${z}) translate(${hint ? 0 : ox}%,${hint ? 0 : oy}%)`; im.style.filter = hint ? "none" : "blur(2px)";
+  } else {
+    icon.style.background = type === "color" && COLORS[s.color] ? COLORS[s.color].hex : "var(--blue)";
+    icon.innerHTML = ICONS[type] || "";
+  }
+  // controls for this clue type
+  const usesCam = ["photo", "badge", "color", "team"].includes(type);
+  $("snapBtn").hidden = !usesCam; $("snapLabel").textContent = TYPES[type].snap || "Snap it!";
+  $("ctlAnswer").hidden = type !== "answer"; $("ctlSound").hidden = type !== "sound";
+  $("inlineMsg").textContent = "";
+  if (type === "answer") renderAnswer(s);
+  if (type === "sound") renderSound(s, hint);
+  $("helpText").textContent = usesCam && type !== "team" ? "If the phone keeps missing something the kids really found, press and hold below for 2 seconds. They get half the points." : "If the kids are stuck or the phone can't hear them, press and hold below for 2 seconds to move on. They get half the points.";
   $("helpBox").hidden = true;
-  show("stage"); refsOf(s);
+  show("stage"); if (TYPES[type].photos) refsOf(s);
 }
+
+// ----- look & answer
+const listOf = t => String(t || "").split(",").map(x => x.trim()).filter(Boolean);
+function renderAnswer(s) {
+  const C = $("ansChoices"), choices = listOf(s.choices); C.innerHTML = "";
+  $("ansTyped").hidden = choices.length > 0; $("ansInput").value = "";
+  for (const c of choices) { const b = document.createElement("button"); b.textContent = c; b.onclick = () => checkAnswer(c, b); C.appendChild(b); }
+}
+function checkAnswer(given, btnEl) {
+  const s = hunt.stages[st.stage], ok = listOf(s.answers).map(norm).filter(Boolean);
+  if (ok.includes(norm(given))) { found(null); return; }
+  st.misses++; save(); if (btnEl) { btnEl.classList.add("wrong"); btnEl.disabled = true; }
+  $("inlineMsg").textContent = st.misses >= 2 && !hintOn() ? "Not quite! Try the hint." : "Not quite, look again!";
+}
+$("ansGo").addEventListener("click", () => { const v = $("ansInput").value.trim(); if (v) checkAnswer(v); });
+$("ansInput").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("ansGo").click(); } });
+
+// ----- say it (speech recognition on the phone; a grown-up confirms where it isn't available)
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null;
+function renderSound(s, hint) {
+  const L = $("langs"); L.innerHTML = "";
+  const words = s.words || {};
+  for (const [k, code, name] of LANGS) {
+    if (!words[k]) continue;
+    const wrap = document.createElement("div");
+    const b = document.createElement("button"); b.lang = code; b.textContent = name; b.onclick = () => listen(code, name, b);
+    wrap.appendChild(b);
+    if (hint && "speechSynthesis" in window) {
+      const h = document.createElement("button"); h.className = "hear"; h.textContent = "Hear it";
+      h.onclick = () => { try { const u = new SpeechSynthesisUtterance(words[k]); u.lang = code; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} };
+      wrap.appendChild(h);
+    }
+    L.appendChild(wrap);
+  }
+}
+function noVoice(msg) { $("inlineMsg").textContent = msg; $("helpBox").hidden = false; }
+function listen(code, name, b) {
+  if (!SR) { noVoice("Voice doesn't work in this browser. A grown-up can confirm the answer below."); return; }
+  try { rec && rec.abort(); } catch (e) {}
+  document.querySelectorAll("#langs button.on").forEach(x => x.classList.remove("on"));
+  rec = new SR(); rec.lang = code; rec.maxAlternatives = 5; rec.interimResults = false; rec.continuous = false;
+  b.classList.add("on"); $("inlineMsg").textContent = "Listening… say the word now!";
+  let heard = false;
+  rec.onresult = e => {
+    heard = true;
+    const alts = [...e.results[0]].map(a => a.transcript), targets = Object.values(hunt.stages[st.stage].words || {}).map(norm).filter(Boolean);
+    if (alts.some(t => targets.some(w => norm(t).includes(w)))) { b.classList.remove("on"); found(null, false, { said: name }); return; }
+    st.misses++; save(); $("inlineMsg").textContent = `I heard "${alts[0] || "…"}". Try again!`;
+  };
+  rec.onerror = e => {
+    if (e.error === "not-allowed" || e.error === "service-not-allowed") noVoice("The microphone is blocked here. A grown-up can confirm the answer below.");
+    else if (e.error === "no-speech") $("inlineMsg").textContent = "I didn't hear anything. Tap the language and try again, a bit louder!";
+    else if (e.error !== "aborted") noVoice("Voice isn't working right now. A grown-up can confirm the answer below.");
+  };
+  rec.onend = () => { b.classList.remove("on"); if (!heard && $("inlineMsg").textContent.startsWith("Listening")) $("inlineMsg").textContent = "I didn't catch that. Tap the language and try again!"; };
+  try { rec.start(); } catch (e) { b.classList.remove("on"); noVoice("Voice isn't working right now. A grown-up can confirm the answer below."); }
+}
+
 function stagePoints(half) { return Math.max(30, (half ? 50 : 100) - st.misses * 10 - (hintOn() ? 20 : 0)); }
 function confetti() {
   const c = $("conf"), cols = ["#ffc20e", "#009edb", "#2fb35a", "#e5484d", "#fff"];
   c.innerHTML = Array.from({ length: 46 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${cols[i % 5]};animation-delay:${Math.random() * .6}s;animation-duration:${1.8 + Math.random() * 1.4}s"></i>`).join("");
   setTimeout(() => c.innerHTML = "", 3600);
 }
-function found(thumb, half) {
-  const p = stagePoints(half); st.score += p; st.photos.push(thumb || thumbFor(hunt.stages[st.stage]));
-  $("rTitle").textContent = ["You found it!", "Brilliant!", "Super detectives!", "Amazing!"][st.stage % 4];
-  $("rPts").textContent = "+" + p; $("rPts").hidden = false; $("rImg").src = st.photos[st.photos.length - 1];
+function found(thumb, half, opt = {}) {
+  try { rec && rec.abort(); } catch (e) {}
+  const s = hunt.stages[st.stage], type = typeOf(s), p = stagePoints(half); st.score += p;
+  const pic = opt.team ? opt.team : thumb || (TYPES[type].photos ? thumbFor(s) : "");
+  if (pic && !opt.team) st.photos.push(pic);
+  $("rTitle").textContent = opt.team ? "Great team photo!" : opt.said ? "You said it!" : type === "answer" ? "Correct!" : ["You found it!", "Brilliant!", "Super detectives!", "Amazing!"][st.stage % 4];
+  $("rPts").textContent = "+" + p; $("rPts").hidden = false;
+  $("rImg").hidden = !pic; if (pic) $("rImg").src = pic;
   if (!st.done.includes(st.stage)) st.done.push(st.stage);
   const left = todo().length, last = left === 0;
-  $("rMsg").textContent = last ? "That was the last one!" : left === 1 ? "Only one more to find!" : `${left} more to find. Ready for the next clue?`;
+  $("rMsg").textContent = (opt.said ? `In ${opt.said}! ` : "") + (last ? "That was the last one!" : left === 1 ? "Only one more to find!" : `${left} more to find. Ready for the next clue?`);
   $("rBtn").textContent = last ? "See your certificate" : "Next clue";
   $("rBtn").dataset.act = last ? "end" : "next";
   st.misses = 0; confetti(); show("result");
 }
 function missed(thumb, close) {
   st.misses++;
+  const color = typeOf(hunt.stages[st.stage]) === "color";
   $("rTitle").textContent = close ? "So close!" : "Hmm, not that one";
-  $("rPts").hidden = true; $("rImg").src = thumb;
-  $("rMsg").textContent = close ? "Get a bit closer so the object fills the photo, and hold the phone still." : st.misses >= 2 && !hintOn() ? "Keep looking! Try the hint if you're stuck." : "That's not it. Keep looking!";
+  $("rPts").hidden = true; $("rImg").hidden = !thumb; if (thumb) $("rImg").src = thumb;
+  $("rMsg").textContent = close ? (color ? "Get closer so the colour fills the middle of the photo." : "Get a bit closer so the object fills the photo, and hold the phone still.") : color ? "That's not the right colour. Keep looking!" : st.misses >= 2 && !hintOn() ? "Keep looking! Try the hint if you're stuck." : "That's not it. Keep looking!";
   $("rBtn").textContent = "Try again"; $("rBtn").dataset.act = "retry";
   show("result");
 }
 $("shot").addEventListener("change", async e => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return;
-  const s = hunt.stages[st.stage];
+  const s = hunt.stages[st.stage], type = typeOf(s);
+  if (type === "team") {
+    const url = URL.createObjectURL(f);
+    try { const img = await loadImg(url); st.teamPhoto = thumbOf(img, 720); found(null, false, { team: st.teamPhoto }); }
+    catch (err) { $("inlineMsg").textContent = "That photo couldn't be read. Please try again."; }
+    finally { URL.revokeObjectURL(url); }
+    return;
+  }
   $("checkBar").style.width = "5%"; $("checkPrev").src = ""; show("check");
   try {
+    if (type === "color") {
+      $("checkBar").style.width = "60%";
+      const r = await colorScore(f, s.color in COLORS ? s.color : "blue");
+      if (r.frac >= 0.25) found(r.thumb); else missed(r.thumb, r.frac >= 0.1);
+      return;
+    }
     const refs = await refsOf(s);
     const r = await scoreFile(f, refs, p => $("checkBar").style.width = Math.round(p * 100) + "%");
     if (r.best >= FOUND) found(r.thumb); else missed(r.thumb, r.best >= CLOSE);
@@ -587,13 +781,14 @@ $("rBtn").addEventListener("click", () => { const a = $("rBtn").dataset.act; if 
 function renderEnd() {
   st.playing = false;
   const m = Math.max(1, Math.round((Date.now() - st.t0) / 60000));
-  $("eTeam").textContent = st.team || "Super Detectives"; $("eTime").textContent = m + (m === 1 ? " minute" : " minutes");
+  $("eTeam").textContent = st.team || "Super Detectives";
+  $("eHunt").textContent = hunt.title || ""; $("eTeamPhoto").hidden = !okImg(st.teamPhoto); if (okImg(st.teamPhoto)) $("eTeamPhoto").src = st.teamPhoto; $("eTime").textContent = m + (m === 1 ? " minute" : " minutes");
   $("eScore").textContent = st.score;
   const P = $("ePhotos"); P.innerHTML = ""; st.photos.forEach(src => { const i = new Image(); i.src = src; i.alt = "Found object"; P.appendChild(i); });
   show("end"); $("chip").hidden = true; confetti();
 }
 $("snapBtn").addEventListener("click", () => $("shot").click());
-const goTo = i => { if (i < 0 || st.done.includes(i)) return; st.stage = i; st.misses = 0; renderStage(); };
+const goTo = i => { if (i < 0 || st.done.includes(i)) return; try { rec && rec.abort(); } catch (e) {} st.stage = i; st.misses = 0; renderStage(); };
 $("skipBtn").addEventListener("click", () => goTo(nextTodo(st.stage)));
 $("dots").addEventListener("click", e => { const b = e.target.closest("button[data-i]"); if (b) goTo(+b.dataset.i); });
 $("hintBtn").addEventListener("click", () => { (st.hints = st.hints || [])[st.stage] = true; renderStage(); });
@@ -606,7 +801,7 @@ $("holdBtn").addEventListener("contextmenu", e => e.preventDefault());
 $("startBtn").addEventListener("click", () => {
   if (!st.playing) hunt = huntById(st.huntId) || allHunts()[0];
   if (!hunt.stages.length) { renderHunts(); show("hunts"); return; }
-  st = { screen: "stage", team: $("team").value.trim(), stage: 0, score: 0, misses: 0, hints: [], done: [], t0: Date.now(), photos: [], playing: true, huntId: hunt.id };
+  st = { screen: "stage", team: $("team").value.trim(), stage: 0, score: 0, misses: 0, hints: [], done: [], t0: Date.now(), photos: [], teamPhoto: "", playing: true, huntId: hunt.id };
   renderStage();
 });
 $("resumeBtn").addEventListener("click", renderStage);
@@ -614,7 +809,7 @@ $("againBtn").addEventListener("click", () => { renderHome(); show("home"); });
 $("team").addEventListener("input", e => { st.team = e.target.value; save(); });
 $("cardsBtn").addEventListener("click", () => {
   const L = $("cardList"); L.innerHTML = "";
-  for (const s of DEMO.stages) { const i = new Image(); i.src = CARDS[s.img]; i.alt = s.clue; L.appendChild(i); }
+  for (const s of DEMO.stages) if (s.img) { const i = new Image(); i.src = CARDS[s.img]; i.alt = s.clue; L.appendChild(i); }
   show("cards");
 });
 
@@ -628,7 +823,7 @@ function renderHunts() {
     const im = new Image(); im.alt = ""; im.src = h.stages[0] ? thumbFor(h.stages[0]) : "";
     const t = document.createElement("div"), b = document.createElement("b"); b.textContent = h.title || "Untitled hunt";
     if (!isLocal(h)) { const p = document.createElement("span"); p.className = "pill"; p.textContent = h.demo ? "Demo" : "On the website"; b.appendChild(p); }
-    const sm = document.createElement("div"); sm.className = "soft"; sm.textContent = h.stages.length + (h.stages.length === 1 ? " clue" : " clues"); t.append(b, sm);
+    const sm = document.createElement("div"); sm.className = "soft"; sm.textContent = (h.age ? "Ages " + h.age + " · " : "") + h.stages.length + (h.stages.length === 1 ? " clue" : " clues"); t.append(b, sm);
     d.append(im, t);
     if (isLocal(h)) d.append(btn("Edit", () => openHunt(h)));
     else if (!h.demo) d.append(btn("Copy to edit", async () => { const c = clean(h); c.id = uid(); c.title = (c.title || "Hunt") + " (copy)"; lib.hunts.push(c); await saveLib(); openHunt(c); }));
@@ -640,14 +835,16 @@ let cur = null, draft = null, editIdx = -1;
 $("newHunt").addEventListener("click", async () => { const h = { id: uid(), title: "New hunt", intro: "", stages: [] }; lib.hunts.push(h); await saveLib(); openHunt(h); });
 function openHunt(h) { cur = h; $("delHunt").textContent = "Delete hunt"; delete $("delHunt").dataset.sure; $("editor").hidden = true; renderSetup(); show("setup"); }
 function renderSetup() {
-  $("huntTitle").value = cur.title || ""; $("huntIntro").value = cur.intro || "";
+  $("huntTitle").value = cur.title || ""; $("huntIntro").value = cur.intro || ""; $("huntAge").value = cur.age || "";
   const L = $("stList"); L.innerHTML = "";
   if (!cur.stages.length) { const p = document.createElement("p"); p.className = "soft"; p.textContent = "No clues yet. Add your first one."; L.appendChild(p); }
   cur.stages.forEach((s, i) => {
     const d = document.createElement("div"); d.className = "st";
-    const im = new Image(); im.src = thumbFor(s); im.alt = "";
+    const im = new Image(); im.src = TYPES[typeOf(s)].photos ? thumbFor(s) : ""; im.alt = "";
+    if (typeOf(s) === "color" && COLORS[s.color]) im.style.background = COLORS[s.color].hex;
     const t = document.createElement("div"), b = document.createElement("b"); b.textContent = (i + 1) + ". " + (s.title || "Untitled");
-    const sm = document.createElement("div"); sm.className = "soft"; sm.textContent = (s.refs || []).length + ((s.refs || []).length === 1 ? " photo" : " photos"); t.append(b, sm);
+    const ty = typeOf(s), np = (s.refs || []).length;
+    const sm = document.createElement("div"); sm.className = "soft"; sm.textContent = TYPES[ty].label + (TYPES[ty].photos ? ` · ${np} ${np === 1 ? "photo" : "photos"}` : ty === "color" && COLORS[s.color] ? " · " + COLORS[s.color].name : ""); t.append(b, sm);
     const up = btn("↑", () => { if (i) { [cur.stages[i - 1], cur.stages[i]] = [cur.stages[i], cur.stages[i - 1]]; saveLib(); renderSetup(); } }); up.setAttribute("aria-label", "Move up");
     const x = btn("Delete", async () => { if (x.dataset.sure) { cur.stages.splice(i, 1); await saveLib(); renderSetup(); } else { x.dataset.sure = 1; x.textContent = "Sure?"; } });
     d.append(im, t, up, btn("Edit", () => openEditor(i)), x); L.appendChild(d);
@@ -655,10 +852,29 @@ function renderSetup() {
 }
 function openEditor(i) {
   editIdx = i; const s = i >= 0 ? cur.stages[i] : null;
-  draft = s ? { ...clean(s), refs: [...(s.refs || [])], thumbs: [...(s.thumbs || [])], details: s.details ? [...s.details] : (s.refs || []).map(() => null) } : { title: "", story: "", clue: "", hint: "", refs: [], thumbs: [], thumb: "", details: [] };
-  ["Title", "Story", "Clue", "Hint"].forEach(k => $("e" + k).value = draft[k.toLowerCase()] || "");
+  draft = s ? { ...clean(s), refs: [...(s.refs || [])], thumbs: [...(s.thumbs || [])], details: s.details ? [...s.details] : (s.refs || []).map(() => null), words: { ...(s.words || {}) } } : { type: "photo", title: "", story: "", clue: "", hint: "", refs: [], thumbs: [], thumb: "", details: [], words: {} };
+  draft.type = typeOf(draft);
+  ["Title", "Story", "Clue", "Hint", "Answers", "Choices"].forEach(k => $("e" + k).value = draft[k.toLowerCase()] || "");
+  $("eWords").innerHTML = "";
+  for (const [k, code, name] of LANGS) {
+    const lab = document.createElement("label"); lab.textContent = name; lab.htmlFor = "w_" + k;
+    const inp = document.createElement("input"); inp.type = "text"; inp.id = "w_" + k; inp.lang = code; inp.dir = "auto"; inp.value = draft.words[k] || "";
+    const box = document.createElement("div"); box.append(lab, inp); $("eWords").appendChild(box);
+  }
+  showType();
   $("edHead").textContent = s ? "Edit clue" : "New clue"; $("eMeter").textContent = ""; renderThumbs();
   $("editor").hidden = false; $("editor").scrollIntoView({ behavior: "smooth" });
+}
+function showType() {
+  const t = draft.type, T = $("eTypes"); T.innerHTML = "";
+  for (const [k, v] of Object.entries(TYPES)) { const b = document.createElement("button"); b.textContent = v.label; b.setAttribute("aria-pressed", k === t); b.onclick = () => { draft.type = k; showType(); }; T.appendChild(b); }
+  $("eTypeTip").textContent = TYPES[t].tip; $("eClue").placeholder = TYPES[t].clue;
+  $("eClueLabel").textContent = t === "answer" ? "Question" : t === "sound" ? "Riddle (the word is the answer)" : "Clue";
+  $("fPhoto").hidden = !TYPES[t].photos; $("fAnswer").hidden = t !== "answer"; $("fColor").hidden = t !== "color"; $("fSound").hidden = t !== "sound";
+  $("fTestWrap").hidden = !(TYPES[t].photos || t === "color");
+  $("ePhotosLabel").textContent = t === "badge" ? "Photos of the badge (2 or 3, from different angles)" : "Reference photos (2 or 3, from different angles)";
+  const S = $("eSwatches"); S.innerHTML = "";
+  for (const [k, c] of Object.entries(COLORS)) { const b = document.createElement("button"); b.style.background = c.hex; b.setAttribute("aria-label", c.name); b.setAttribute("aria-pressed", draft.color === k); b.onclick = () => { draft.color = k; showType(); }; S.appendChild(b); }
 }
 function renderThumbs() {
   const T = $("eThumbs"); T.innerHTML = "";
@@ -718,6 +934,14 @@ drop.addEventListener("dragleave", () => drop.classList.remove("over"));
 drop.addEventListener("drop", e => { e.preventDefault(); drop.classList.remove("over"); addPhotos([...e.dataTransfer.files]); });
 $("eTest").addEventListener("change", async e => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  if (draft.type === "color") {
+    if (!COLORS[draft.color]) { $("eMeter").textContent = "Pick a colour first."; return; }
+    $("eMeter").textContent = "Checking…";
+    try { const r = await colorScore(f, draft.color), pc = Math.round(r.frac * 100);
+      $("eMeter").textContent = r.frac >= .25 ? `Colour found (${pc}% of the middle is ${COLORS[draft.color].name}). This works.` : r.frac >= .1 ? `Almost (${pc}%). Kids would be told to get closer.` : `Not ${COLORS[draft.color].name} enough (${pc}%).`; }
+    catch (err) { $("eMeter").textContent = "That photo couldn't be read."; }
+    return;
+  }
   if (!draft.refs.length) { $("eMeter").textContent = "Add a reference photo first."; return; }
   $("eMeter").textContent = "Checking…";
   try {
@@ -726,14 +950,23 @@ $("eTest").addEventListener("change", async e => {
   } catch (err) { $("eMeter").textContent = "That photo couldn't be read."; }
 });
 $("eSave").addEventListener("click", async () => {
-  ["Title", "Story", "Clue", "Hint"].forEach(k => draft[k.toLowerCase()] = $("e" + k).value.trim());
-  if (!draft.refs.length) { $("eMeter").textContent = "Add at least one reference photo."; return; }
-  if (!okImg(draft.thumb)) { const img = await loadImg(draft.thumbs[0]); draft.thumb = thumbOf(img, 360); }
+  ["Title", "Story", "Clue", "Hint", "Answers", "Choices"].forEach(k => draft[k.toLowerCase()] = $("e" + k).value.trim());
+  draft.words = {}; for (const [k] of LANGS) { const v = $("w_" + k).value.trim(); if (v) draft.words[k] = v; }
+  const t = draft.type, need = {
+    photo: !draft.refs.length && "Add at least one reference photo.", badge: !draft.refs.length && "Add at least one photo of the badge.",
+    answer: !listOf(draft.answers).length ? "Write the correct answer." : listOf(draft.choices).length && !listOf(draft.choices).some(c => listOf(draft.answers).map(norm).includes(norm(c))) && "One of the choices must be a correct answer.",
+    color: !COLORS[draft.color] && "Pick a colour.", sound: !Object.keys(draft.words).length && "Write the word in at least one language.", team: false
+  }[t];
+  if (need) { $("eMeter").textContent = need; return; }
+  if (!TYPES[t].photos) { draft.refs = []; draft.thumbs = []; draft.details = []; draft.thumb = ""; }
+  if (t !== "answer") { delete draft.answers; delete draft.choices; } if (t !== "color") delete draft.color; if (t !== "sound") delete draft.words;
+  if (TYPES[t].photos && !okImg(draft.thumb)) { const img = await loadImg(draft.thumbs[0]); draft.thumb = thumbOf(img, 360); }
   if (editIdx >= 0) cur.stages[editIdx] = draft; else cur.stages.push(draft);
   await saveLib(); $("editor").hidden = true; renderSetup();
 });
 $("huntTitle").addEventListener("input", e => { cur.title = e.target.value; saveLib(); });
 $("huntIntro").addEventListener("input", e => { cur.intro = e.target.value; saveLib(); });
+$("huntAge").addEventListener("input", e => { cur.age = e.target.value.trim(); saveLib(); });
 $("playThis").addEventListener("click", () => {
   if (!cur.stages.length) { $("stList").scrollIntoView(); return; }
   cur.stages.forEach(s => delete s._refs); st.huntId = cur.id; renderHome(); show("home");
@@ -775,12 +1008,14 @@ function validHunt(h) {
   if (!h || typeof h !== "object" || !Array.isArray(h.stages)) return null;
   const str = v => typeof v === "string" ? v.slice(0, 2000) : "";
   const stages = h.stages.map(s => ({
+    type: typeOf(s), answers: str(s.answers), choices: str(s.choices), color: COLORS[s.color] ? s.color : undefined,
+    words: s.words && typeof s.words === "object" ? Object.fromEntries(LANGS.map(([k]) => [k, str(s.words[k]).slice(0, 80)]).filter(([, v]) => v)) : undefined,
     title: str(s.title), story: str(s.story), clue: str(s.clue), hint: str(s.hint), thumb: okImg(s.thumb),
     thumbs: Array.isArray(s.thumbs) ? s.thumbs.map(okImg).filter(Boolean) : [],
     refs: Array.isArray(s.refs) ? s.refs.filter(r => r && typeof r.p === "string" && typeof r.d === "string" && r.n > 0) : [],
     details: Array.isArray(s.details) ? s.details.map(v => typeof v === "number" ? v : null) : undefined
-  })).filter(s => s.refs.length);
-  return { id: typeof h.id === "string" ? h.id.slice(0, 40) : uid(), title: str(h.title) || "Imported hunt", intro: str(h.intro), stages };
+  })).filter(s => TYPES[s.type].photos ? s.refs.length : s.type === "answer" ? listOf(s.answers).length : s.type === "color" ? !!s.color : s.type === "sound" ? s.words && Object.keys(s.words).length : true);
+  return { id: typeof h.id === "string" ? h.id.slice(0, 40) : uid(), title: str(h.title) || "Imported hunt", age: str(h.age).slice(0, 20), intro: str(h.intro), stages };
 }
 function parseHunts(text) {
   const j = JSON.parse(text), arr = Array.isArray(j) ? j : Array.isArray(j.hunts) ? j.hunts : [j];
